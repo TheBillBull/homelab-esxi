@@ -51,6 +51,7 @@
     <a href="#f5">5 · Servicios propios</a>
     <a href="#f6">6 · La copia que faltaba</a>
     <a href="#f7">7 · Un núcleo con margen</a>
+    <a href="#f8">8 · El almacenamiento, a una workstation</a>
     <a href="#siguiente">Lo que viene</a>
   </nav>
 
@@ -153,6 +154,7 @@
         <li><strong>Un panel que se mantiene solo</strong><span>El panel de control no se construye pinchando: es un fichero versionado. Si se pierde la máquina que lo muestra, se recrea entero en cinco minutos.</span></li>
         <li><strong>Un vigía fuera del laboratorio</strong><span>Un equipo pequeño en la red de casa, sin ningún camino hacia el laboratorio, comprueba cada cinco minutos lo que está publicado: que responde, que sus certificados no están a punto de caducar y que el nombre apunta a donde debe. Los avisos los manda un servicio externo, y él mismo da señales de vida a ese servicio: si se calla, también avisa. Así se entera uno aunque caiga el clúster, el switch o la casa entera.</span></li>
         <li><strong>El vigía, sin máquina propia</strong><span>Las mismas comprobaciones pasan a una tarea programada en GitHub Actions, cada diez minutos, con los mismos avisos. Sin acciones de terceros, sin permisos y con el gasto bloqueado a cero. El mini PC queda libre para otra cosa.</span></li>
+        <li><strong>GitHub Actions, retirado</strong><span>GitHub no lanzaba la tarea programada con la frecuencia pedida: dos o tres ejecuciones al día, a horas sueltas, en vez de una cada diez minutos. No sirve como vigía. El vigía vuelve a estar pendiente en el mini PC.</span></li>
       </ol>
       <div class="note">
         <span class="tape tape--small">Qué aportó</span>
@@ -198,7 +200,7 @@
       </p>
       <ol class="path">
         <li><strong>Probado en banco antes de entrar</strong><span>Firmware actualizado, configuración completa y pruebas de segmentos, enrutado y tramas grandes, con el equipo fuera del laboratorio.</span></li>
-        <li><strong>Más puertos, y 10 GbE de serie</strong><span>48 puertos y dos de 10 GbE, que se usarán cuando toque ampliar el camino hacia el almacenamiento.</span></li>
+        <li><strong>Más puertos, y 10 GbE de serie</strong><span>48 puertos y un módulo de dos puertos de 10 GbE, ampliable a cuatro, para el camino hacia el almacenamiento.</span></li>
         <li><strong>La zona expuesta, tras un cortafuegos con estado</strong><span>El switch nuevo no aplica filtros a un segmento entero, así que el filtro de la DMZ pasó al router de borde, que además recuerda cada conexión y no necesita reglas para las respuestas.</span></li>
         <li><strong>Gestión cerrada</strong><span>El switch solo acepta administración desde la red de gestión y desde los equipos de administración. La vigilancia entra solo para leer, y desde una única máquina. Sin web ni telnet.</span></li>
         <li><strong>Troncales sin segmento por defecto</strong><span>La VLAN nativa de los enlaces hacia los hosts es una vacía, sin dirección ni puertos: nada sin etiquetar cae en un segmento con servicio.</span></li>
@@ -207,8 +209,32 @@
       <div class="note">
         <span class="tape tape--small">Qué aportó</span>
         <p>Margen para crecer sin volver a cambiar el núcleo, y una zona expuesta más sencilla y más
-          segura que la que había. Quedan las comprobaciones finas: el cableado puerto a puerto, los dos
-          caminos del almacenamiento con tramas grandes y la batería de bloqueos con el filtro nuevo.</p>
+          segura que la que había. Las comprobaciones finas se hicieron después: el cableado puerto a
+          puerto, los dos caminos del almacenamiento con tramas grandes y la batería de bloqueos con el
+          filtro nuevo.</p>
+      </div>
+    </section>
+
+    <section id="f8">
+      <span class="tape tape--small">Fase 8</span>
+      <h2>El almacenamiento, a una workstation</h2>
+      <p class="intro">
+        El nodo de almacenamiento era un SFF sin sitio para más discos ni más tarjetas. Pasó a una workstation
+        con Xeon y memoria ECC, en dos paradas del laboratorio entero, y su placa vieja pasó a ser la del host 4.
+      </p>
+      <ol class="path">
+        <li><strong>Los mismos discos, en otro chasis</strong><span>Discos y tarjeta de red pasaron tal cual. Los pools se importaron sin cambios, cada dirección volvió a su interfaz por su MAC y los hosts recuperaron sus ocho caminos de almacenamiento sin tocar nada en ellos.</span></li>
+        <li><strong>El host 4, reinstalado</strong><span>El hipervisor guarda su configuración sellada con el chip de seguridad de la placa, y en una placa distinta no arranca. Sin clave de recuperación, se reinstaló con la misma configuración: mismo nombre iSCSI, misma red, mismos caminos. Las claves de recuperación de los cuatro hosts quedaron guardadas.</span></li>
+        <li><strong>La restauración, probada</strong><span>Un fichero de la biblioteca recuperado de la copia desconectada, idéntico al original por su hash. La copia de la fase 6 deja de ser una esperanza.</span></li>
+        <li><strong>Ficheros y copias en SSD propios</strong><span>Los ficheros de administración salen del disco de la biblioteca a un SSD, con instantáneas diarias y réplica a un segundo SSD de copias. Movidos con la replicación del sistema de ficheros y comprobados fichero a fichero, permisos incluidos.</span></li>
+        <li><strong>Segunda parada: procesador, 10 GbE y más NVMe</strong><span>Un Xeon más potente, una tarjeta de 10 GbE y un adaptador de cuatro M.2. El adaptador necesita dividir su ranura desde la BIOS; sin eso, solo se ve un disco. En el switch entró un segundo módulo de 10 GbE, y los cables que llegaron, codificados para otra marca, fueron rechazados: faltan cables compatibles.</span></li>
+        <li><strong>El pool rápido, de uno a dos espejos</strong><span>Con el pool en servicio: un disco nuevo entra en el espejo existente, se sincroniza y sale uno de los antiguos; después, ese y otro nuevo forman el segundo espejo. Cada espejo queda con un disco en la placa y otro en el adaptador.</span></li>
+        <li><strong>El router de borde, también vigilado</strong><span>Por la misma vía que el switch, solo lectura y solo desde la máquina de monitorización, con su fila en el panel. Y una consola de solo lectura en una tableta de casa.</span></li>
+      </ol>
+      <div class="note">
+        <span class="tape tape--small">Qué aportó</span>
+        <p>Sitio para crecer en discos, memoria y red, y el doble de espacio rápido para las VMs. Y una
+          lección del cambio de placa: las claves de recuperación se guardan antes de necesitarlas.</p>
       </div>
     </section>
 
@@ -220,10 +246,11 @@
           <thead><tr><th>Trabajo</th><th>Por qué</th><th>Estado</th></tr></thead>
           <tbody>
             <tr><td>Alimentación ininterrumpida que cubra también la red</td><td>Un corte de luz demostró que proteger los servidores y dejar fuera el switch no sirve de nada</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Planificado</span></td></tr>
-            <tr><td>Copias incrementales y restauración probada</td><td>La primera copia completa ya existe y está verificada. Falta restaurar algo de verdad y dejar las siguientes en incremental, para que repetirla cueste minutos y no una tarde</td><td><span class="state"><span class="led led--busy" aria-hidden="true"></span>En curso</span></td></tr>
+            <tr><td>Copias incrementales</td><td>La copia desconectada existe y la restauración está probada. Falta dejar las siguientes en incremental, para que repetirla cueste minutos y no una tarde</td><td><span class="state"><span class="led led--busy" aria-hidden="true"></span>En curso</span></td></tr>
+            <tr><td>Vigía externo, de vuelta</td><td>Sin él, una caída vista desde internet no avisa. Vuelve al mini PC de casa</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Planificado</span></td></tr>
             <tr><td>Almacén de archivos para la familia</td><td>Documentos personales accesibles desde fuera, con cuotas y usuarios</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Planificado</span></td></tr>
             <tr><td>Segundo controlador de dominio</td><td>Hoy el directorio y el DNS interno son un punto único de fallo</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Planificado</span></td></tr>
-            <tr><td>Red a 10 GbE hacia el almacenamiento</td><td>El switch ya trae los puertos; faltan las tarjetas en el almacenamiento y en el equipo de trabajo</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Planificado</span></td></tr>
+            <tr><td>Red a 10 GbE hacia el almacenamiento</td><td>Tarjeta montada en el almacenamiento y módulos en el switch; faltan cables que el switch acepte</td><td><span class="state"><span class="led led--busy" aria-hidden="true"></span>En curso</span></td></tr>
             <tr><td>Router de borde nuevo</td><td>Ahora es también la puerta de la zona expuesta: el sustituto tiene que manejar segmentos etiquetados y cortafuegos con estado</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Planificado</span></td></tr>
           </tbody>
         </table>

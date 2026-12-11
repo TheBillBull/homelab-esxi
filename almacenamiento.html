@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Homelab ESXi · Almacenamiento</title>
-<meta name="description" content="TrueNAS en un SFF: dos pools en espejo, iSCSI con dos caminos para las VMs, NFS y SMB para la biblioteca multimedia, y una ampliación de capacidad sin perder datos.">
+<meta name="description" content="TrueNAS en una workstation: pool NVMe de dos espejos cruzados, iSCSI con dos caminos para las VMs, NFS y SMB para la biblioteca, pools SSD para ficheros y copias, y una ampliación de capacidad sin perder datos.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23161B21'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%232FBF71'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,11 +33,11 @@
 <header class="masthead">
   <div class="masthead-inner">
     <span class="tape">Almacenamiento · TrueNAS</span>
-    <h1>Dos pools dentro de un chasis pensado para un disco</h1>
+    <h1>Un nodo de almacenamiento con sitio para crecer</h1>
     <p class="lede">
-      El nodo de almacenamiento es el mismo modelo SFF que los hosts. Dentro caben cinco discos y
-      cinco tarjetas de red, y sirve tanto los discos de todas las VMs como la biblioteca multimedia,
-      cada uno por el protocolo que mejor le va.
+      El nodo de almacenamiento es una workstation con procesador Xeon y memoria ECC. Sirve los discos
+      de todas las VMs, la biblioteca multimedia y los ficheros de los equipos de administración, cada
+      cosa en su pool y por el protocolo que mejor le va.
     </p>
   </div>
 </header>
@@ -54,30 +54,33 @@
 
     <section id="construccion">
       <span class="tape tape--small">Construcción física</span>
-      <h2>Cada hueco del chasis, aprovechado</h2>
+      <h2>Qué va en cada hueco</h2>
       <p class="intro">
-        Un Lenovo ThinkCentre M720s SFF trae una bahía de 3,5″, una ranura M.2 y dos ranuras PCIe.
-        Encajar ahí dos pools, un disco de sistema y cuatro puertos de red extra llevó algo de ingenio.
+        Una HP Z6 G4 con un Xeon Gold de 8 núcleos y 16 GB de memoria ECC. Los discos, la tarjeta de red
+        de 4 puertos y los dos NVMe del espejo original vinieron del nodo anterior; la workstation añade
+        ranuras PCIe de sobra, seis puertos SATA y memoria con corrección de errores.
       </p>
       <div class="panel scroll-x">
         <table class="datatable">
-          <thead><tr><th>Hueco del chasis</th><th>Qué aloja</th></tr></thead>
+          <thead><tr><th>Hueco</th><th>Qué aloja</th></tr></thead>
           <tbody>
-            <tr><td>M.2 nativo</td><td>NVMe de 1 TB: una mitad del espejo rápido</td></tr>
-            <tr><td>PCIe 1</td><td>Tarjeta de red de 4 puertos (con la integrada, 5 interfaces)</td></tr>
-            <tr><td>PCIe 2</td><td>Adaptador a NVMe: la otra mitad del espejo rápido</td></tr>
-            <tr><td>Bahía de 3,5″</td><td>Disco de 16 TB: el pool de capacidad. Antes, uno de 6 TB y, antes aún, un adaptador impreso en 3D con dos discos de 2,5″ en espejo</td></tr>
-            <tr><td>Bahía óptica</td><td>El lector de DVD se retiró para alojar el SSD del sistema operativo. Solo sistema, nunca datos</td></tr>
+            <tr><td>Dos M.2 de la placa</td><td>Dos NVMe de 1 TB: un disco de cada espejo del pool rápido</td></tr>
+            <tr><td>PCIe · adaptador de cuatro M.2</td><td>Los otros dos NVMe de 1 TB del pool rápido. La ranura x16 se divide en cuatro x4 (bifurcación) desde la BIOS; sin eso solo se ve un disco</td></tr>
+            <tr><td>PCIe · red</td><td>Tarjeta de 4 puertos de 1 GbE: iSCSI por dos caminos y la red multimedia. Con la integrada, para gestión, 5 interfaces en uso</td></tr>
+            <tr><td>PCIe · 10 GbE</td><td>Tarjeta de 2 puertos SFP+, montada y aún sin conectar</td></tr>
+            <tr><td>PCIe · gráfica</td><td>Solo para tener pantalla en la BIOS</td></tr>
+            <tr><td>SATA</td><td>SSD del sistema operativo (solo sistema, nunca datos) · disco de 16 TB de la biblioteca · SSD de ficheros · SSD de copias</td></tr>
           </tbody>
         </table>
       </div>
       <div class="note">
         <span class="tape tape--small">Decisión</span>
-        <p>Los dos NVMe del espejo no comparten conexión: uno va en el M.2 de la placa y otro en el
-          adaptador PCIe. Si falla un disco, o el propio adaptador, el datastore del clúster sigue en pie.</p>
+        <p>Cada espejo del pool rápido tiene un disco en la placa y otro en el adaptador. Si falla un disco,
+          o el adaptador entero, cada espejo conserva su otra mitad y el datastore del clúster sigue en pie.</p>
       </div>
-      <p class="intro">Al quitar el lector óptico también mejoró el flujo de aire, y los ventiladores se
-        cambiaron por modelos más silenciosos para funcionar 24/7.</p>
+      <p class="intro">Antes, el nodo era un SFF del mismo modelo que los hosts: una bahía de 3,5″, una ranura M.2
+        y dos PCIe, con el lector óptico sustituido por el SSD del sistema. Se quedó sin sitio para crecer, y su
+        placa pasó a ser la del host 4.</p>
     </section>
 
     <section id="pools">
@@ -89,12 +92,16 @@
 flowchart LR
     subgraph NAS["TrueNAS"]
         direction TB
-        P1["Pool rápido · espejo<br/>2 × NVMe"]
+        P1["Pool rápido · dos espejos<br/>4 × NVMe"]
         P2["Pool de capacidad<br/>1 × HDD 16 TB"]
+        P3["Ficheros<br/>1 × SSD"]
+        P4["Copias<br/>1 × SSD"]
+        P3 -->|"réplica diaria y semanal"| P4
     end
     P1 -->|"iSCSI · dos caminos"| DS["Datastores del clúster<br/>discos de todas las VMs"]
     P2 -->|"NFS"| JF["Servidor multimedia<br/>biblioteca"]
     P2 -->|"SMB"| WS["Equipo de trabajo<br/>subir contenido"]
+    P3 -->|"SMB"| AD["Equipos de administración<br/>inventario · carpeta común"]
           </pre>
         </div>
         <figcaption>Qué sirve cada pool y por qué protocolo.</figcaption>
@@ -103,7 +110,8 @@ flowchart LR
         <p>
           <strong>Las VMs van en el pool NVMe, por iSCSI.</strong> Son accesos pequeños y aleatorios
           que agradecen la latencia de la memoria flash, y el iSCSI con dos caminos da la redundancia
-          de red.
+          de red. El pool son dos espejos de dos discos: ZFS reparte la escritura entre los dos y cada
+          uno aguanta la pérdida de un disco.
         </p>
         <p>
           <strong>La biblioteca multimedia va en el pool de discos, por NFS.</strong> Son lecturas
@@ -116,8 +124,14 @@ flowchart LR
           contenido a la biblioteca como si fuera un disco más.
         </p>
         <p>
-          El pool de discos llegó a servir también un datastore y un repositorio de ISOs. Hoy está
-          dedicado solo a la biblioteca: un pool, un propósito.
+          El pool de discos llegó a servir también un datastore, un repositorio de ISOs y los ficheros
+          de administración. Hoy está dedicado solo a la biblioteca: un pool, un propósito.
+        </p>
+        <p>
+          <strong>Los ficheros de administración van en un SSD propio</strong>, por SMB: la base del
+          inventario de equipos y una carpeta común, con instantáneas diarias. Se replican a un segundo
+          SSD, el de copias, en solo lectura: el inventario cada día y la carpeta común cada semana. No sustituye a la copia desconectada: la
+          complementa con algo que se hace solo cada día.
         </p>
       </div>
     </section>
@@ -142,8 +156,8 @@ flowchart LR
       <span class="tape tape--small">Caso práctico</span>
       <h2>De 1 TB a 16 TB, a cambio de la redundancia</h2>
       <p class="intro">
-        El pool de capacidad era un espejo de dos discos de 1 TB y se quedaba corto para la biblioteca. La bahía no
-        tiene sitio para más discos, así que se amplió con uno solo, más grande; primero a 6 TB y después a 16 TB,
+        El pool de capacidad era un espejo de dos discos de 1 TB y se quedaba corto para la biblioteca. La bahía del
+        nodo de entonces no tenía sitio para más discos, así que se amplió con uno solo, más grande; primero a 6 TB y después a 16 TB,
         con el mismo procedimiento las dos veces y sin parar ningún servicio.
       </p>
       <ol class="path">

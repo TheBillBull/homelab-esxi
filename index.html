@@ -56,9 +56,9 @@
         <li><span class="led led--on" role="img" aria-label="En servicio"></span><span class="name">Servicios publicados</span><span class="what">vídeo · sincronización de notas</span></li>
         <li><span class="led led--on" role="img" aria-label="En servicio"></span><span class="name">Monitorización y avisos</span><span class="what">métricas · alertas al móvil</span></li>
         <li><span class="led led--plan" role="img" aria-label="Planificado"></span><span class="name">Protección eléctrica</span><span class="what">que cubra también la red</span></li>
-        <li><span class="led led--on" role="img" aria-label="En servicio"></span><span class="name">Vigía externo</span><span class="what">comprueba lo publicado desde internet · avisa aunque caiga todo</span></li>
-        <li><span class="led led--busy" role="img" aria-label="En curso"></span><span class="name">Copias de seguridad</span><span class="what">primera copia completa, verificada y desconectada · falta la prueba de restauración</span></li>
-        <li><span class="led led--plan" role="img" aria-label="Planificado"></span><span class="name">Red a 10 GbE</span><span class="what">el switch ya tiene los puertos · faltan almacenamiento y equipo de trabajo</span></li>
+        <li><span class="led led--plan" role="img" aria-label="Planificado"></span><span class="name">Vigía externo</span><span class="what">comprobar lo publicado desde internet · pendiente de volver a montar</span></li>
+        <li><span class="led led--busy" role="img" aria-label="En curso"></span><span class="name">Copias de seguridad</span><span class="what">copia desconectada y restauración probada · copias diarias dentro del almacenamiento · falta lo incremental</span></li>
+        <li><span class="led led--plan" role="img" aria-label="Planificado"></span><span class="name">Red a 10 GbE</span><span class="what">tarjeta en el almacenamiento y módulos en el switch · faltan cables compatibles</span></li>
         <li><span class="led led--plan" role="img" aria-label="Planificado"></span><span class="name">vSAN · NSX</span><span class="what">por evaluar</span></li>
       </ul>
     </div>
@@ -135,16 +135,17 @@ flowchart TB
         <div class="card">
           <span class="tape tape--small">Almacenamiento</span>
           <h3>Un nodo dedicado</h3>
-          <div class="spec"><span class="k">Disco rápido</span><span class="dots"></span><span class="v">2 × 1 TB NVMe, espejo</span></div>
+          <div class="spec"><span class="k">Procesador</span><span class="dots"></span><span class="v">Xeon, 8 núcleos · 16 GB ECC</span></div>
+          <div class="spec"><span class="k">Disco rápido</span><span class="dots"></span><span class="v">4 × 1 TB NVMe, dos espejos</span></div>
           <div class="spec"><span class="k">Capacidad</span><span class="dots"></span><span class="v">1 × 16 TB</span></div>
-          <div class="spec"><span class="k">Red</span><span class="dots"></span><span class="v">5 × 1 GbE</span></div>
+          <div class="spec"><span class="k">Red</span><span class="dots"></span><span class="v">5 × 1 GbE + 2 × 10 GbE (sin conectar)</span></div>
           <p>Sirve los discos de todas las máquinas por bloques y la biblioteca por ficheros, cada cosa por
             su protocolo y por su red.</p>
         </div>
         <div class="card">
           <span class="tape tape--small">Red</span>
           <h3>Núcleo y borde</h3>
-          <div class="spec"><span class="k">Switch</span><span class="dots"></span><span class="v">48 × 1 GbE + 2 × 10 GbE, capa 3</span></div>
+          <div class="spec"><span class="k">Switch</span><span class="dots"></span><span class="v">48 × 1 GbE + 4 × 10 GbE, capa 3</span></div>
           <div class="spec"><span class="k">Router de borde</span><span class="dots"></span><span class="v">enlace dedicado</span></div>
           <div class="spec"><span class="k">Segmentos</span><span class="dots"></span><span class="v">gestión · datos · expuesto</span></div>
           <p>El switch enruta entre segmentos; el router de borde separa la casa del laboratorio, publica
@@ -152,12 +153,12 @@ flowchart TB
         </div>
         <div class="card">
           <span class="tape tape--small">Vigilancia externa</span>
-          <h3>Una tarea fuera de casa</h3>
-          <div class="spec"><span class="k">Dónde</span><span class="dots"></span><span class="v">GitHub Actions, repo privado</span></div>
-          <div class="spec"><span class="k">Frecuencia</span><span class="dots"></span><span class="v">cada 10 minutos</span></div>
+          <h3>Pendiente de volver a montar</h3>
+          <div class="spec"><span class="k">Dónde</span><span class="dots"></span><span class="v">mini PC en la red de casa</span></div>
+          <div class="spec"><span class="k">Estado</span><span class="dots"></span><span class="v">sin montar</span></div>
           <div class="spec"><span class="k">Camino al laboratorio</span><span class="dots"></span><span class="v">ninguno</span></div>
           <p>Pide lo publicado por su nombre, como un usuario más, comprueba los certificados y avisa por un
-            servicio externo. Si deja de ejecutarse, también avisa. No depende de nada de casa.</p>
+            servicio externo. La tarea en GitHub Actions se retiró: GitHub no la ejecutaba con regularidad.</p>
         </div>
       </div>
       <div class="note">
@@ -243,7 +244,7 @@ flowchart TB
         <a href="almacenamiento.html">
           <span class="tape tape--small">Almacenamiento</span>
           <h3>TrueNAS por dentro</h3>
-          <p>Cómo caben dos pools en un SFF, qué protocolo sirve cada uno y una ampliación con su precio.</p>
+          <p>Qué va en cada hueco, qué protocolo sirve cada pool y una ampliación con su precio.</p>
           <span class="go">Ver detalle →</span>
         </a>
         <a href="computo.html">

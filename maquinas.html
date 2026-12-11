@@ -193,13 +193,13 @@
             <tr>
               <td><strong>Nodo de almacenamiento</strong></td>
               <td>Sirve los discos de todas las máquinas y la biblioteca multimedia</td>
-              <td class="mono">6 núcleos · 32 GB · 2 × 1 TB NVMe espejo + 16 TB · 5 × 1 GbE</td>
+              <td class="mono">Xeon 8 núcleos · 16 GB ECC · 4 × 1 TB NVMe en dos espejos + 16 TB + 2 SSD · 5 × 1 GbE + 2 × 10 GbE</td>
               <td><span class="state"><span class="led led--on" aria-hidden="true"></span>En servicio</span></td>
             </tr>
             <tr>
               <td><strong>Switch de núcleo</strong></td>
               <td>Separa el tráfico en segmentos y enruta entre ellos</td>
-              <td class="mono">48 × 1 GbE + 2 × 10 GbE · capa 3 · tramas grandes por segmento</td>
+              <td class="mono">48 × 1 GbE + 4 × 10 GbE · capa 3 · tramas grandes por segmento</td>
               <td><span class="state"><span class="led led--on" aria-hidden="true"></span>En servicio</span></td>
             </tr>
             <tr>
@@ -253,9 +253,10 @@
             <tr><td>El clúster entero</td><td>Preguntando al gestor de virtualización por su interfaz de programación, con un usuario que solo puede leer</td><td>Nodos, máquinas encendidas y espacio de los almacenes. De regalo, el disco <em>dentro</em> de las máquinas, sin instalar nada en ellas</td></tr>
             <tr><td><strong>Salud del almacenamiento</strong></td><td>Consulta de solo lectura al nodo de almacenamiento</td><td>Un conjunto de discos degradado <strong>sigue sirviendo datos con normalidad</strong>. Sin esto, te enteras cuando muere el segundo disco</td></tr>
             <tr><td>Cada puerto del switch</td><td>Misma vía</td><td>Estado, velocidad negociada, tráfico y errores de trama. Los errores delatan un cable malo semanas antes de que el enlace se caiga</td></tr>
+            <tr><td>El router de borde</td><td>Misma vía, solo lectura y solo desde la máquina de monitorización</td><td>CPU, memoria, temperatura, y tráfico y errores de cada interfaz. Es la única salida del laboratorio</td></tr>
             <tr><td>Que los servicios contesten</td><td>Peticiones reales, no solo "el proceso está vivo"</td><td>El proceso puede estar arriba y el servicio roto</td></tr>
             <tr><td>Caducidad de los certificados</td><td>Un script propio que lee la fecha del fichero</td><td>La renovación es automática, pero también puede fallar. Avisa con tres semanas</td></tr>
-            <tr><td><strong>Lo publicado, visto desde fuera</strong></td><td>Una tarea programada en GitHub Actions, cada diez minutos y por el nombre público</td><td>Que cada servicio responde y que sus certificados aguantan. Avisa por un servicio externo aunque caiga el clúster o la conexión de casa</td></tr>
+            <tr><td><strong>Lo publicado, visto desde fuera</strong></td><td>Pendiente: vigía en un mini PC de casa, por el nombre público</td><td>Que cada servicio responde y que sus certificados aguantan. La tarea en GitHub Actions se retiró porque no se ejecutaba con regularidad</td></tr>
             <tr><td>Avisos</td><td>Mensajería al móvil, agrupados y con aviso de recuperación</td><td>Si avisa de más, se ignora. Si no avisa de la recuperación, no sabes si hay que ir</td></tr>
           </tbody>
         </table>
@@ -300,13 +301,21 @@
       </div>
 
       <div class="note">
+        <span class="tape tape--small">Una pantalla fija en casa</span>
+        <p>Además del panel, una tableta muestra una consola propia de un vistazo: nodos, hosts, pools,
+          internet, avisos y qué se está reproduciendo. Es <strong>de solo lectura</strong>: la página solo
+          puede pedir datos, nunca cambiar nada, y el router solo deja pasar a esa tableta, a ese único
+          servicio.</p>
+      </div>
+
+      <div class="note">
         <span class="tape tape--small">Lo que no se puede vigilar desde dentro</span>
         <p>Si el servicio <strong>se ve desde fuera</strong>. Al preguntar por el nombre público desde el
           laboratorio, su router no devuelve el tráfico hacia dentro, así que la comprobación falla aunque
-          todo funcione. Y si cae el clúster, cae también quien vigila. Para eso está el <strong>vigía
-          externo</strong>: una tarea programada en GitHub Actions que cada diez minutos pide lo publicado por
-          su nombre, sin credenciales, y avisa por un servicio externo. Si deja de ejecutarse, el servicio de
-          avisos lo nota y avisa igual. No tiene ningún camino hacia el laboratorio.</p>
+          todo funcione. Y si cae el clúster, cae también quien vigila. Para eso hace falta un <strong>vigía
+          externo</strong> que pida lo publicado por su nombre, sin credenciales, y avise por un servicio
+          externo. Se probó con una tarea programada en GitHub Actions y se retiró: GitHub no la ejecutaba con
+          regularidad. Pendiente de volver a montarlo en el mini PC de casa.</p>
       </div>
     </section>
 
@@ -325,9 +334,9 @@
         </div>
         <div class="card">
           <span class="tape tape--small">Disco rápido</span>
-          <h3>Pool NVMe en espejo</h3>
+          <h3>Pool NVMe en dos espejos</h3>
           <div class="spec"><span class="k">Para</span><span class="dots"></span><span class="v">discos de las VMs</span></div>
-          <div class="spec"><span class="k">Redundancia</span><span class="dots"></span><span class="v">espejo de dos discos</span></div>
+          <div class="spec"><span class="k">Redundancia</span><span class="dots"></span><span class="v">dos espejos de dos discos</span></div>
           <div class="spec"><span class="k">Reparto</span><span class="dots"></span><span class="v">cuatro almacenes</span></div>
           <p>Separado por uso: máquinas de servicio, servidor multimedia y dos almacenes mínimos que el
             clúster usa para saber si un nodo sigue vivo cuando se queda sin red de gestión.</p>
