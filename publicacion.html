@@ -35,7 +35,7 @@
     <span class="tape">Publicación · Reverse proxy · TLS</span>
     <h1>Una sola puerta a internet, y todo lo demás cerrado</h1>
     <p class="lede">
-      Dos servicios del laboratorio se usan desde fuera de casa. Los dos entran por la misma máquina, en
+      Cinco servicios del laboratorio se usan desde fuera de casa. Todos entran por la misma máquina, en
       un segmento aislado que no puede hablar con el resto, y cada uno solo alcanza lo que necesita. Esto
       es el recorrido completo de una petición, las capas que se cruza y cómo se comprobó cada una.
     </p>
@@ -47,6 +47,7 @@
     <a href="#recorrido">Cómo llega una petición</a>
     <a href="#capas">Capas de protección</a>
     <a href="#segundo">Un segundo servicio</a>
+    <a href="#siguientes">Los siguientes</a>
     <a href="#antes">Por qué se cambió</a>
     <a href="#pruebas">Cómo se probó</a>
     <a href="#pendiente">Lo que falta</a>
@@ -62,7 +63,7 @@
         <li><strong>Router del operador</strong><span>Reenvía solo el puerto HTTPS al router de borde. Ningún otro puerto está abierto.</span></li>
         <li><strong>Router de borde</strong><span>Redirige a la DMZ solo lo que llega dirigido a él mismo, y su cortafuegos solo deja pasar ese HTTPS hasta el proxy. Así el tráfico HTTPS de la red doméstica hacia el laboratorio, como abrir vCenter, no se desvía al proxy por error.</span></li>
         <li><strong>DMZ</strong><span>El proxy descifra la conexión con su certificado y comprueba qué nombre se ha pedido.</span></li>
-        <li><strong>El servicio pedido</strong><span>Según el nombre, el proxy abre su propia conexión hasta el servidor multimedia o hasta la sincronización de notas: las dos únicas que el cortafuegos le permite, cada una a su puerto exacto. El usuario nunca habla directamente con ninguno de los dos.</span></li>
+        <li><strong>El servicio pedido</strong><span>Según el nombre, el proxy abre su propia conexión hasta el servidor que corresponde: vídeo, notas, archivos, noticias o libros. El cortafuegos solo le permite esos destinos, cada uno a su puerto exacto. El usuario nunca habla directamente con ninguno.</span></li>
       </ol>
     </section>
 
@@ -77,7 +78,9 @@
             <tr><td>Certificado automático</td><td>Let's Encrypt con validación por DNS, así que no hace falta abrir el puerto 80 para validar. Se renueva solo y el proxy recarga el certificado nuevo sin intervención.</td></tr>
             <tr><td>Rechazo de desconocidos</td><td>Quien llega sin pedir el nombre exacto del servicio (los escáneres que recorren internet por IP) ve rechazado el cifrado antes de recibir nada.</td></tr>
             <tr><td>Firewall del proxy</td><td>Controla lo que <em>entra</em>: HTTPS para todos, administración solo desde los equipos de administración.</td></tr>
-            <tr><td>Cortafuegos de la DMZ</td><td>En el router de borde, y con memoria de cada conexión. Controla lo que <em>sale</em>: hacia el laboratorio, solo los dos servicios que publica, cada uno a su puerto. Y lo que <em>entra</em>: solo el HTTPS de internet, la administración y la vigilancia. Todo lo demás, bloqueado. <a href="red.html#dmz">Detalle y pruebas</a>.</td></tr>
+            <tr><td>Cortafuegos de la DMZ</td><td>En el router de borde, y con memoria de cada conexión. Controla lo que <em>sale</em>: hacia el laboratorio, solo los servicios que publica, cada uno a su máquina y su puerto. Y lo que <em>entra</em>: solo el HTTPS de internet, la administración y la vigilancia. Todo lo demás, bloqueado. <a href="red.html#dmz">Detalle y pruebas</a>.</td></tr>
+            <tr><td>Bloqueo de intentos repetidos</td><td>fail2ban en el proxy lee el registro de cada servicio y bloquea la IP tras varios inicios de sesión fallidos. También para SSH. Probado desde datos móviles: bloquea y se desbloquea a mano.</td></tr>
+            <tr><td>Registros sin tokens</td><td>El registro del vídeo guarda la ruta sin los parámetros, así que los tokens de sesión que viajan en las direcciones no llegan al disco.</td></tr>
             <tr><td>IP real del usuario</td><td>El proxy le pasa a Jellyfin la IP de cada usuario, y Jellyfin solo se fía de ese dato si viene del proxy. Sin eso, todos los usuarios parecerían la misma persona.</td></tr>
           </tbody>
         </table>
@@ -115,6 +118,26 @@
         <p>Los servicios internos pequeños van juntos en una máquina de contenedores, cada uno en su propia definición.
           Se separa en otra máquina solo cuando hay motivo: hardware dedicado, disponibilidad distinta, exposición a
           internet o consumo alto. Una máquina por contenedor multiplica el mantenimiento sin aportar nada.</p>
+      </div>
+    </section>
+
+    <section id="siguientes">
+      <span class="tape tape--small">Los siguientes</span>
+      <h2>Archivos, noticias y libros, por la misma puerta</h2>
+      <p class="intro">Cada servicio nuevo sigue los mismos pasos. Nada de lo anterior cambia.</p>
+      <ol class="path">
+        <li><strong>Nombre</strong><span>Alias del primero: el DNS dinámico los actualiza todos a la vez.</span></li>
+        <li><strong>Certificado</strong><span>Propio para cada nombre, con validación por DNS y renovación automática.</span></li>
+        <li><strong>Sitio en el proxy</strong><span>Solo responde a su nombre exacto.</span></li>
+        <li><strong>Bloqueo de intentos fallidos</strong><span>Una regla de fail2ban por servicio. En libros cubre la web y la app de lectura.</span></li>
+        <li><strong>Regla en la DMZ</strong><span>Del proxy a esa VM y a ese puerto. Nextcloud tiene además una regla de vuelta, de su VM al proxy, para sus comprobaciones internas.</span></li>
+        <li><strong>Prueba desde fuera</strong><span>Con el móvil por datos: web, app y bloqueo de fail2ban.</span></li>
+      </ol>
+      <div class="note">
+        <span class="tape tape--small">Decisión</span>
+        <p>Archivos va en su propia VM, con los datos por NFS en el almacenamiento. Noticias y libros van juntos en
+          una VM de apps para los usuarios, aparte del servidor de contenedores: lo publicado no comparte máquina
+          con la monitorización.</p>
       </div>
     </section>
 
@@ -161,8 +184,8 @@
         <p>Las pruebas de un día no garantizan el siguiente. Hace falta un vigía externo que pida cada
           servicio por su nombre público como un usuario más, compruebe los certificados y avise por un
           servicio externo: así se sabe que lo publicado <strong>se ve desde fuera</strong>. La tarea en
-          GitHub Actions se retiró porque GitHub no la ejecutaba con regularidad; está pendiente de volver
-          al mini PC de casa.</p>
+          GitHub Actions se retiró porque GitHub no la ejecutaba con regularidad. Hoy no hay vigía externo;
+          irá en una Raspberry Pi o un stick PC.</p>
       </div>
     </section>
 
@@ -174,8 +197,9 @@
           <thead><tr><th>Tarea</th><th>Por qué</th><th>Estado</th></tr></thead>
           <tbody>
             <tr><td>DNS dinámico</td><td>El operador cambia la IP pública, también al reiniciar su router. Un servicio propio la comprueba cada 5 minutos y actualiza el registro DNS si cambia</td><td><span class="state"><span class="led led--on" aria-hidden="true"></span>En servicio</span></td></tr>
-            <tr><td>Bloqueo de intentos repetidos</td><td>Cortar a quien falle el acceso una y otra vez</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Planificado</span></td></tr>
-            <tr><td>Registros más limpios</td><td>Que el proxy no guarde en sus registros datos de sesión que viajan en las direcciones del vídeo</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Planificado</span></td></tr>
+            <tr><td>Bloqueo de intentos repetidos</td><td>Cortar a quien falle el acceso una y otra vez, en cada servicio y en SSH</td><td><span class="state"><span class="led led--on" aria-hidden="true"></span>En servicio</span></td></tr>
+            <tr><td>Registros más limpios</td><td>Que el proxy no guarde en sus registros datos de sesión que viajan en las direcciones del vídeo</td><td><span class="state"><span class="led led--on" aria-hidden="true"></span>En servicio</span></td></tr>
+            <tr><td>Vigía externo</td><td>Comprobar lo publicado desde internet. Irá en una Raspberry Pi o un stick PC en la red de casa</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Planificado</span></td></tr>
           </tbody>
         </table>
       </div>

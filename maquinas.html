@@ -33,10 +33,10 @@
 <header class="masthead">
   <div class="masthead-inner">
     <span class="tape">Inventario · Qué hay dentro</span>
-    <h1>Ocho equipos, cinco máquinas virtuales y tres servicios que usa gente de verdad</h1>
+    <h1>Siete equipos, ocho máquinas virtuales y seis servicios que usa gente de verdad</h1>
     <p class="lede">
-      El laboratorio no es un montón de cajas encendidas: es un clúster que da vídeo a la familia,
-      sincroniza mis notas desde cualquier sitio y sostiene el dominio interno. Esto es todo lo que hay,
+      El laboratorio no es un montón de cajas encendidas: es un clúster que da vídeo, archivos y libros
+      a la familia, sincroniza mis notas, sirve un lector de noticias y sostiene el dominio interno. Esto es todo lo que hay,
       qué hace cada pieza y qué pasa si falta.
     </p>
   </div>
@@ -84,10 +84,22 @@
               <td><span class="state"><span class="led led--on" aria-hidden="true"></span>En servicio</span></td>
             </tr>
             <tr>
-              <td><strong>Almacén de archivos para la familia</strong></td>
-              <td>Unas diez personas, fuera de casa</td>
-              <td>Subir y descargar documentos personales, con cuotas y copia de seguridad</td>
-              <td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Planificado</span></td>
+              <td><strong>Archivos de la familia</strong></td>
+              <td>Familia, desde casa y desde fuera: web, móvil y escritorio</td>
+              <td>Documentos personales con cuota por usuario, enlaces compartidos con contraseña y caducidad, y copia diaria</td>
+              <td><span class="state"><span class="led led--on" aria-hidden="true"></span>En servicio</span></td>
+            </tr>
+            <tr>
+              <td><strong>Libros</strong></td>
+              <td>Familia, en Android e iPhone</td>
+              <td>Soltar el libro en una carpeta y leerlo en una app de la tienda, tocándolo, sin descargar ficheros a mano</td>
+              <td><span class="state"><span class="led led--on" aria-hidden="true"></span>En servicio</span></td>
+            </tr>
+            <tr>
+              <td><strong>Lector de noticias</strong></td>
+              <td>Yo, desde el móvil y el PC</td>
+              <td>Todas las fuentes en un sitio propio, accesible desde fuera</td>
+              <td><span class="state"><span class="led led--on" aria-hidden="true"></span>En servicio</span></td>
             </tr>
           </tbody>
         </table>
@@ -104,7 +116,7 @@
       <span class="tape tape--small">Máquinas virtuales</span>
       <h2>Lo que corre encima del clúster</h2>
       <p class="intro">
-        Cinco máquinas, cada una con un trabajo. Todas viven en el almacenamiento compartido, así que
+        Ocho máquinas, cada una con un trabajo. Todas viven en el almacenamiento compartido, así que
         cualquiera puede arrancar en cualquier host.
       </p>
       <div class="cards">
@@ -135,7 +147,7 @@
           <span class="tape tape--small">DMZ</span>
           <h3>Proxy de publicación</h3>
           <div class="spec"><span class="k">Sistema</span><span class="dots"></span><span class="v">Ubuntu Server</span></div>
-          <div class="spec"><span class="k">Servicios</span><span class="dots"></span><span class="v">nginx · TLS · DNS dinámico</span></div>
+          <div class="spec"><span class="k">Servicios</span><span class="dots"></span><span class="v">nginx · TLS · DNS dinámico · fail2ban</span></div>
           <div class="spec"><span class="k">Segmento</span><span class="dots"></span><span class="v">DMZ</span></div>
           <p>La única pieza que escucha desde internet. Descifra el tráfico, lo reenvía a quien
             corresponde y nada más: el cortafuegos del router de borde le impide hablar con el resto del
@@ -146,7 +158,7 @@
           <span class="tape tape--small">Servidores</span>
           <h3>Servidor multimedia</h3>
           <div class="spec"><span class="k">Sistema</span><span class="dots"></span><span class="v">Ubuntu Server + contenedor</span></div>
-          <div class="spec"><span class="k">Recursos</span><span class="dots"></span><span class="v">4 vCPU · 8 GB</span></div>
+          <div class="spec"><span class="k">Recursos</span><span class="dots"></span><span class="v">6 vCPU · 8 GB</span></div>
           <div class="spec"><span class="k">Biblioteca</span><span class="dots"></span><span class="v">por red, solo lectura</span></div>
           <p>Sirve el vídeo a la familia. Su sistema y su caché van en disco rápido; la biblioteca la monta
             por red desde el nodo de almacenamiento, y además <strong>en solo lectura</strong>: si alguien
@@ -164,6 +176,38 @@
             Añadir el siguiente es escribir unas líneas más, no levantar otra máquina.</p>
         </div>
 
+        <div class="card">
+          <span class="tape tape--small">Servidores</span>
+          <h3>Archivos de la familia</h3>
+          <div class="spec"><span class="k">Sistema</span><span class="dots"></span><span class="v">Ubuntu Server · Nextcloud</span></div>
+          <div class="spec"><span class="k">Recursos</span><span class="dots"></span><span class="v">2 vCPU · 4 GB</span></div>
+          <div class="spec"><span class="k">Datos</span><span class="dots"></span><span class="v">por NFS, en un espejo de SSD</span></div>
+          <p>Documentos de la familia desde la web, el móvil y el escritorio. Los datos no viven en la VM: los monta por NFS desde
+            el almacenamiento, en un recurso que solo esta máquina puede montar, con instantánea diaria y réplica. La base de
+            datos se vuelca cada noche, antes de la instantánea.</p>
+        </div>
+
+        <div class="card">
+          <span class="tape tape--small">Servidores</span>
+          <h3>Apps de los usuarios</h3>
+          <div class="spec"><span class="k">Sistema</span><span class="dots"></span><span class="v">Ubuntu Server + Docker</span></div>
+          <div class="spec"><span class="k">Recursos</span><span class="dots"></span><span class="v">2 vCPU · 4 GB</span></div>
+          <div class="spec"><span class="k">Inquilinos</span><span class="dots"></span><span class="v">noticias · libros</span></div>
+          <p>Las apps que se publican a internet, aparte del servidor de contenedores: si una cae o se ve comprometida, la
+            monitorización sigue en pie. Los contenedores usan la red del host, así el cortafuegos de la VM filtra sus
+            puertos; con puertos publicados, Docker se lo saltaría.</p>
+        </div>
+
+        <div class="card">
+          <span class="tape tape--small">Gestión</span>
+          <h3>Copias de las VMs</h3>
+          <div class="spec"><span class="k">Sistema</span><span class="dots"></span><span class="v">Windows Server · Veeam</span></div>
+          <div class="spec"><span class="k">Recursos</span><span class="dots"></span><span class="v">4 vCPU · 16 GB</span></div>
+          <div class="spec"><span class="k">Repositorio</span><span class="dots"></span><span class="v">SSD de copias, por iSCSI</span></div>
+          <p>Copia diaria del servidor de contenedores y semanal de las demás VMs, cifradas. Cada trabajo avisa al terminar a un
+            servicio externo; si el aviso no llega, salta al móvil. La gestión del clúster puede restaurarse desde aquí.</p>
+        </div>
+
       </div>
       <div class="note">
         <span class="tape tape--small">Una máquina más, que no se toca</span>
@@ -175,7 +219,7 @@
 
     <section id="fisico">
       <span class="tape tape--small">Equipos físicos</span>
-      <h2>Ocho cajas y ningún servidor de rack</h2>
+      <h2>Siete cajas y ningún servidor de rack</h2>
       <p class="intro">
         Todo es hardware reacondicionado: ordenadores de oficina silenciosos y de bajo consumo, y equipos
         de red de segunda mano puestos a punto. Ninguna pieza salió de una tienda lista para usar.
@@ -193,7 +237,7 @@
             <tr>
               <td><strong>Nodo de almacenamiento</strong></td>
               <td>Sirve los discos de todas las máquinas y la biblioteca multimedia</td>
-              <td class="mono">Xeon 8 núcleos · 16 GB ECC · 4 × 1 TB NVMe en dos espejos + 16 TB + 2 SSD · 5 × 1 GbE + 2 × 10 GbE</td>
+              <td class="mono">Xeon 8 núcleos · 32 GB ECC · 4 × 1 TB NVMe en dos espejos + 2 × 512 GB NVMe en espejo + 16 TB + 3 SSD · 5 × 1 GbE + 2 × 10 GbE</td>
               <td><span class="state"><span class="led led--on" aria-hidden="true"></span>En servicio</span></td>
             </tr>
             <tr>
@@ -205,7 +249,7 @@
             <tr>
               <td><strong>Router de borde</strong></td>
               <td>Frontera entre la red de casa y el laboratorio; publica hacia internet y filtra la zona expuesta</td>
-              <td class="mono">enlace dedicado al switch · cortafuegos con estado</td>
+              <td class="mono">MikroTik CCR2004 · 16 × 1 GbE + 2 × 10 GbE · cortafuegos con estado</td>
               <td><span class="state"><span class="led led--on" aria-hidden="true"></span>En servicio</span></td>
             </tr>
             <tr>
@@ -256,7 +300,8 @@
             <tr><td>El router de borde</td><td>Misma vía, solo lectura y solo desde la máquina de monitorización</td><td>CPU, memoria, temperatura, y tráfico y errores de cada interfaz. Es la única salida del laboratorio</td></tr>
             <tr><td>Que los servicios contesten</td><td>Peticiones reales, no solo "el proceso está vivo"</td><td>El proceso puede estar arriba y el servicio roto</td></tr>
             <tr><td>Caducidad de los certificados</td><td>Un script propio que lee la fecha del fichero</td><td>La renovación es automática, pero también puede fallar. Avisa con tres semanas</td></tr>
-            <tr><td><strong>Lo publicado, visto desde fuera</strong></td><td>Pendiente: vigía en un mini PC de casa, por el nombre público</td><td>Que cada servicio responde y que sus certificados aguantan. La tarea en GitHub Actions se retiró porque no se ejecutaba con regularidad</td></tr>
+            <tr><td><strong>Lo publicado, visto desde fuera</strong></td><td>Pendiente: vigía en una Raspberry Pi o un stick PC de casa, por el nombre público</td><td>Que cada servicio responde y que sus certificados aguantan. La tarea en GitHub Actions se retiró porque no se ejecutaba con regularidad</td></tr>
+            <tr><td>Que las copias se hagan</td><td>Cada copia avisa a un servicio externo al terminar</td><td>Si el aviso no llega a tiempo, salta al móvil: una copia que falla en silencio es peor que ninguna</td></tr>
             <tr><td>Avisos</td><td>Mensajería al móvil, agrupados y con aviso de recuperación</td><td>Si avisa de más, se ignora. Si no avisa de la recuperación, no sabes si hay que ir</td></tr>
           </tbody>
         </table>
@@ -315,7 +360,7 @@
           todo funcione. Y si cae el clúster, cae también quien vigila. Para eso hace falta un <strong>vigía
           externo</strong> que pida lo publicado por su nombre, sin credenciales, y avise por un servicio
           externo. Se probó con una tarea programada en GitHub Actions y se retiró: GitHub no la ejecutaba con
-          regularidad. Pendiente de volver a montarlo en el mini PC de casa.</p>
+          regularidad. Hoy no hay vigía externo; irá en una Raspberry Pi o un stick PC.</p>
       </div>
     </section>
 
@@ -367,7 +412,7 @@
           <tbody>
             <tr><td>Necesita hardware dedicado</td><td>El servidor multimedia, cuando tenía la gráfica del host asignada</td></tr>
             <tr><td>Tiene otra disponibilidad</td><td>Ese mismo: lo usa la familia, y no quiero reiniciarlo por tocar otra cosa</td></tr>
-            <tr><td>Está expuesto a internet</td><td>El proxy, solo y aislado en su propio segmento</td></tr>
+            <tr><td>Está expuesto a internet</td><td>El proxy, solo y aislado en su propio segmento. Y las apps publicadas, en su propia VM, separadas de la monitorización</td></tr>
             <tr><td>Consume mucho o es ruidoso</td><td>Todavía ninguno; sería el caso de una base de datos grande</td></tr>
             <tr><td>En cualquier otro caso</td><td>Va al servidor de contenedores, con su propia definición</td></tr>
           </tbody>

@@ -52,6 +52,7 @@
     <a href="#f6">6 · La copia que faltaba</a>
     <a href="#f7">7 · Un núcleo con margen</a>
     <a href="#f8">8 · El almacenamiento, a una workstation</a>
+    <a href="#f9">9 · Copias, router y servicios</a>
     <a href="#siguiente">Lo que viene</a>
   </nav>
 
@@ -154,7 +155,7 @@
         <li><strong>Un panel que se mantiene solo</strong><span>El panel de control no se construye pinchando: es un fichero versionado. Si se pierde la máquina que lo muestra, se recrea entero en cinco minutos.</span></li>
         <li><strong>Un vigía fuera del laboratorio</strong><span>Un equipo pequeño en la red de casa, sin ningún camino hacia el laboratorio, comprueba cada cinco minutos lo que está publicado: que responde, que sus certificados no están a punto de caducar y que el nombre apunta a donde debe. Los avisos los manda un servicio externo, y él mismo da señales de vida a ese servicio: si se calla, también avisa. Así se entera uno aunque caiga el clúster, el switch o la casa entera.</span></li>
         <li><strong>El vigía, sin máquina propia</strong><span>Las mismas comprobaciones pasan a una tarea programada en GitHub Actions, cada diez minutos, con los mismos avisos. Sin acciones de terceros, sin permisos y con el gasto bloqueado a cero. El mini PC queda libre para otra cosa.</span></li>
-        <li><strong>GitHub Actions, retirado</strong><span>GitHub no lanzaba la tarea programada con la frecuencia pedida: dos o tres ejecuciones al día, a horas sueltas, en vez de una cada diez minutos. No sirve como vigía. El vigía vuelve a estar pendiente en el mini PC.</span></li>
+        <li><strong>GitHub Actions, retirado</strong><span>GitHub no lanzaba la tarea programada con la frecuencia pedida: dos o tres ejecuciones al día, a horas sueltas, en vez de una cada diez minutos. No sirve como vigía. Hoy no hay vigía externo; el próximo irá en una Raspberry Pi o un stick PC.</span></li>
       </ol>
       <div class="note">
         <span class="tape tape--small">Qué aportó</span>
@@ -238,6 +239,34 @@
       </div>
     </section>
 
+    <section id="f9">
+      <span class="tape tape--small">Fase 9</span>
+      <h2>Copias, router nuevo y servicios para la familia</h2>
+      <p class="intro">
+        Copias en tres niveles, router de borde nuevo, el primer enlace a 10 GbE y tres servicios
+        publicados más.
+      </p>
+      <ol class="path">
+        <li><strong>Lo vital, fuera de casa</strong><span>Configuraciones y base de datos de las notas, cifradas, a un almacenamiento de objetos externo, cada noche y dentro de la capa gratuita. Restauración probada: ficheros idénticos al original.</span></li>
+        <li><strong>Copias de las VMs</strong><span>Veeam Community en una VM Windows propia, con el repositorio en el SSD de copias por iSCSI. Trabajo diario de la VM de contenedores y semanal del resto, cifrados. Al terminar, cada trabajo avisa a un servicio externo; si el aviso no llega, salta al móvil.</span></li>
+        <li><strong>Copia desconectada, incremental</strong><span>El disco de 16 TB sale del chasis a una caja USB. La copia se lanza con un clic y solo viaja lo cambiado desde la anterior: la primera incremental, 48 minutos.</span></li>
+        <li><strong>Almacenamiento: más memoria y ficheros en espejo</strong><span>32 GB ECC. El SSD de ficheros pasa a espejo de dos SSD, migrado con la replicación del sistema de ficheros y sin perder instantáneas.</span></li>
+        <li><strong>Primer camino a 10 GbE</strong><span>Un cable DAC que el switch acepta lleva el camino A del iSCSI a 10 GbE, con tramas grandes comprobadas en los cuatro hosts. El reparto de carga por los dos caminos queda por defecto también para los discos nuevos.</span></li>
+        <li><strong>Router de borde nuevo</strong><span>MikroTik CCR2004 con RouterOS 7 de largo plazo. La configuración se reescribió para la versión 7, se cargó y probó en banco, y el cambio se hizo con los mismos cables. Después, las reglas que recomienda MikroTik para descartar conexiones inválidas, en la entrada al router y en el tráfico que lo atraviesa.</span></li>
+        <li><strong>El proxy, más cerrado</strong><span>Bloqueo de IP tras varios inicios de sesión fallidos, por servicio y en SSH. Y los registros del vídeo, sin los tokens de sesión que viajaban en las direcciones.</span></li>
+        <li><strong>Archivos de la familia</strong><span>Nextcloud en su propia VM, con los datos en el espejo de SSD por NFS, solo para esa VM. Instantánea diaria con réplica, volcado nocturno de la base de datos con restauración probada, cuotas por usuario y enlaces compartidos con contraseña y caducidad obligatorias.</span></li>
+        <li><strong>Una VM para las apps de los usuarios</strong><span>Separada de la monitorización: si una app publicada cae o se ve comprometida, la vigilancia sigue en pie. Contenedores con la red del host, para que el cortafuegos de la VM filtre de verdad sus puertos.</span></li>
+        <li><strong>Lector de noticias</strong><span>FreshRSS, la primera app de esa VM, publicada por el proxy.</span></li>
+        <li><strong>Libros</strong><span>Se suelta un EPUB en una carpeta compartida y Calibre-Web-Automated lo importa solo. La familia lee en una app nativa de Android e iPhone, conectada al catálogo OPDS con descarga automática: tocar el libro y leer.</span></li>
+        <li><strong>Mismo patrón para cada servicio</strong><span>Nombre nuevo como alias, certificado propio, sitio en el proxy, bloqueo de intentos fallidos (en libros, también para la app) y una regla en el cortafuegos de la DMZ hacia esa VM y ese puerto. Probado desde datos móviles.</span></li>
+      </ol>
+      <div class="note">
+        <span class="tape tape--small">Qué aportó</span>
+        <p>Copias a tres distancias: en el propio almacenamiento, en un disco desconectado y fuera de casa.
+          Y cinco servicios publicados por una sola puerta, cada uno con acceso solo a su máquina y su puerto.</p>
+      </div>
+    </section>
+
     <section id="siguiente">
       <span class="tape tape--small">Lo que viene</span>
       <h2>Siguiente fase</h2>
@@ -246,12 +275,11 @@
           <thead><tr><th>Trabajo</th><th>Por qué</th><th>Estado</th></tr></thead>
           <tbody>
             <tr><td>Alimentación ininterrumpida que cubra también la red</td><td>Un corte de luz demostró que proteger los servidores y dejar fuera el switch no sirve de nada</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Planificado</span></td></tr>
-            <tr><td>Copias incrementales</td><td>La copia desconectada existe y la restauración está probada. Falta dejar las siguientes en incremental, para que repetirla cueste minutos y no una tarde</td><td><span class="state"><span class="led led--busy" aria-hidden="true"></span>En curso</span></td></tr>
-            <tr><td>Vigía externo, de vuelta</td><td>Sin él, una caída vista desde internet no avisa. Vuelve al mini PC de casa</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Planificado</span></td></tr>
-            <tr><td>Almacén de archivos para la familia</td><td>Documentos personales accesibles desde fuera, con cuotas y usuarios</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Planificado</span></td></tr>
+            <tr><td>Restaurar una VM desde Veeam</td><td>Las copias de las VMs se hacen cada día y cada semana; falta probar una restauración completa</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Planificado</span></td></tr>
+            <tr><td>Vigía externo</td><td>Sin él, una caída vista desde internet no avisa. Irá en una Raspberry Pi o un stick PC en la red de casa</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Planificado</span></td></tr>
             <tr><td>Segundo controlador de dominio</td><td>Hoy el directorio y el DNS interno son un punto único de fallo</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Planificado</span></td></tr>
-            <tr><td>Red a 10 GbE hacia el almacenamiento</td><td>Tarjeta montada en el almacenamiento y módulos en el switch; faltan cables que el switch acepte</td><td><span class="state"><span class="led led--busy" aria-hidden="true"></span>En curso</span></td></tr>
-            <tr><td>Router de borde nuevo</td><td>Ahora es también la puerta de la zona expuesta: el sustituto tiene que manejar segmentos etiquetados y cortafuegos con estado</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Planificado</span></td></tr>
+            <tr><td>Router a 10 GbE</td><td>Hoy el tope entre casa y el laboratorio es el enlace de 1 GbE del router. Con cables DAC, la entrada del router y el tránsito al switch de núcleo pasan a 10 GbE</td><td><span class="state"><span class="led led--busy" aria-hidden="true"></span>En curso</span></td></tr>
+            <tr><td>Camino B del iSCSI y ficheros a 10 GbE</td><td>El camino B, a 10 GbE y a su propia VLAN; ficheros y multimedia, por un puerto de 10 GbE del almacenamiento. Pendiente de dos cables más</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Planificado</span></td></tr>
           </tbody>
         </table>
       </div>

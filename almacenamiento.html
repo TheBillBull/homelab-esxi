@@ -56,7 +56,7 @@
       <span class="tape tape--small">Construcción física</span>
       <h2>Qué va en cada hueco</h2>
       <p class="intro">
-        Una HP Z6 G4 con un Xeon Gold de 8 núcleos y 16 GB de memoria ECC. Los discos, la tarjeta de red
+        Una HP Z6 G4 con un Xeon Gold de 8 núcleos y 32 GB de memoria ECC. Los discos, la tarjeta de red
         de 4 puertos y los dos NVMe del espejo original vinieron del nodo anterior; la workstation añade
         ranuras PCIe de sobra, seis puertos SATA y memoria con corrección de errores.
       </p>
@@ -65,11 +65,12 @@
           <thead><tr><th>Hueco</th><th>Qué aloja</th></tr></thead>
           <tbody>
             <tr><td>Dos M.2 de la placa</td><td>Dos NVMe de 1 TB: un disco de cada espejo del pool rápido</td></tr>
-            <tr><td>PCIe · adaptador de cuatro M.2</td><td>Los otros dos NVMe de 1 TB del pool rápido. La ranura x16 se divide en cuatro x4 (bifurcación) desde la BIOS; sin eso solo se ve un disco</td></tr>
-            <tr><td>PCIe · red</td><td>Tarjeta de 4 puertos de 1 GbE: iSCSI por dos caminos y la red multimedia. Con la integrada, para gestión, 5 interfaces en uso</td></tr>
-            <tr><td>PCIe · 10 GbE</td><td>Tarjeta de 2 puertos SFP+, montada y aún sin conectar</td></tr>
+            <tr><td>PCIe · adaptador de cuatro M.2</td><td>Los otros dos NVMe de 1 TB del pool rápido y un espejo de dos NVMe de 512 GB, solo para el disco del servidor multimedia. La ranura x16 se divide en cuatro x4 (bifurcación) desde la BIOS; sin eso solo se ve un disco</td></tr>
+            <tr><td>PCIe · red</td><td>Tarjeta de 4 puertos de 1 GbE: camino B del iSCSI, la red multimedia y la vuelta atrás del camino A. La integrada, para gestión</td></tr>
+            <tr><td>PCIe · 10 GbE</td><td>Tarjeta de 2 puertos SFP+: camino A del iSCSI a 10 GbE por cable DAC. El segundo puerto, para el camino B cuando lleguen más cables</td></tr>
             <tr><td>PCIe · gráfica</td><td>Solo para tener pantalla en la BIOS</td></tr>
-            <tr><td>SATA</td><td>SSD del sistema operativo (solo sistema, nunca datos) · disco de 16 TB de la biblioteca · SSD de ficheros · SSD de copias</td></tr>
+            <tr><td>SATA</td><td>SSD del sistema operativo (solo sistema, nunca datos) · disco de 16 TB de la biblioteca · dos SSD de ficheros en espejo · SSD de copias</td></tr>
+            <tr><td>USB, fuera del chasis</td><td>Disco de 16 TB de la copia desconectada, cifrado. Se conecta para copiar y se guarda lejos del rack</td></tr>
           </tbody>
         </table>
       </div>
@@ -93,15 +94,20 @@ flowchart LR
     subgraph NAS["TrueNAS"]
         direction TB
         P1["Pool rápido · dos espejos<br/>4 × NVMe"]
+        P5["Pool del multimedia · espejo<br/>2 × NVMe"]
         P2["Pool de capacidad<br/>1 × HDD 16 TB"]
-        P3["Ficheros<br/>1 × SSD"]
+        P3["Ficheros · espejo<br/>2 × SSD"]
         P4["Copias<br/>1 × SSD"]
         P3 -->|"réplica diaria y semanal"| P4
     end
-    P1 -->|"iSCSI · dos caminos"| DS["Datastores del clúster<br/>discos de todas las VMs"]
+    P1 -->|"iSCSI · dos caminos"| DS["Datastores del clúster<br/>discos de las VMs"]
+    P5 -->|"iSCSI · dos caminos"| DM["Datastore del<br/>servidor multimedia"]
     P2 -->|"NFS"| JF["Servidor multimedia<br/>biblioteca"]
+    P2 -->|"NFS"| AP["Apps de los usuarios<br/>entrada de libros"]
     P2 -->|"SMB"| WS["Equipo de trabajo<br/>subir contenido"]
     P3 -->|"SMB"| AD["Equipos de administración<br/>inventario · carpeta común"]
+    P3 -->|"NFS"| NC["Archivos de la familia<br/>Nextcloud"]
+    P4 -->|"iSCSI"| VB["Copias de las VMs<br/>Veeam"]
           </pre>
         </div>
         <figcaption>Qué sirve cada pool y por qué protocolo.</figcaption>
@@ -125,13 +131,20 @@ flowchart LR
         </p>
         <p>
           El pool de discos llegó a servir también un datastore, un repositorio de ISOs y los ficheros
-          de administración. Hoy está dedicado solo a la biblioteca: un pool, un propósito.
+          de administración. Hoy solo guarda la biblioteca y la carpeta de entrada de los libros: contenido
+          grande, de lectura secuencial y que se puede recuperar.
         </p>
         <p>
           <strong>Los ficheros de administración van en un SSD propio</strong>, por SMB: la base del
           inventario de equipos y una carpeta común, con instantáneas diarias. Se replican a un segundo
           SSD, el de copias, en solo lectura: el inventario cada día y la carpeta común cada semana. No sustituye a la copia desconectada: la
-          complementa con algo que se hace solo cada día.
+          complementa con algo que se hace solo cada día. Desde que son dos SSD en espejo, la pérdida de uno
+          tampoco para el servicio.
+        </p>
+        <p>
+          <strong>Los archivos de la familia también van en ese espejo</strong>, por NFS y solo para la VM de
+          Nextcloud, con instantánea diaria y réplica al SSD de copias. El SSD de copias sirve además el
+          repositorio de Veeam por iSCSI, y guarda lo que sube cada noche a la nube.
         </p>
       </div>
     </section>
@@ -144,12 +157,13 @@ flowchart LR
           <thead><tr><th>Datastore</th><th>Para qué</th></tr></thead>
           <tbody>
             <tr><td>VMs de producción</td><td>Los discos de las VMs de servicio</td></tr>
-            <tr><td>VM multimedia</td><td>El disco del servidor multimedia, separado del resto</td></tr>
+            <tr><td>VM multimedia</td><td>El disco del servidor multimedia, en su propio espejo de NVMe, separado del resto</td></tr>
+            <tr><td>Repositorio de copias</td><td>Disco de la VM de Veeam donde guarda las copias de las VMs, en el SSD de copias</td></tr>
             <tr><td>Latido HA · ×2</td><td>Datastores mínimos, sin datos. vSphere HA los usa para saber si un host sigue vivo cuando falla la red de gestión</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="intro" style="margin-top:14px">Los cuatro están montados en todos los hosts, así que cualquier VM puede arrancar en cualquier host.</p>
+      <p class="intro" style="margin-top:14px">Los cinco están montados en todos los hosts, así que cualquier VM puede arrancar en cualquier host.</p>
     </section>
 
     <section id="ampliacion">

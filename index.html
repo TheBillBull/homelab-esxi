@@ -36,8 +36,8 @@
     <h1>Un clúster ESXi con hardware reacondicionado, gestionado como si fuera producción</h1>
     <p class="lede">
       Cuatro nodos ESXi con almacenamiento compartido, red segmentada en un switch de capa 3 y
-      servicios publicados en internet por un proxy propio. Lo usa gente de verdad: vídeo para la familia
-      y la sincronización de mis notas. Cada cambio se comprueba antes y después, y queda escrito.
+      servicios publicados en internet por un proxy propio. Lo usa gente de verdad: vídeo, archivos y
+      libros para la familia, un lector de noticias y la sincronización de mis notas. Cada cambio se comprueba antes y después, y queda escrito.
     </p>
 
     <div class="faceplate" role="group" aria-labelledby="estado-titulo">
@@ -53,12 +53,12 @@
         <li><span class="led led--on" role="img" aria-label="En servicio"></span><span class="name">Clúster de cuatro nodos</span><span class="what">alta disponibilidad · migración en caliente</span></li>
         <li><span class="led led--on" role="img" aria-label="En servicio"></span><span class="name">Almacenamiento compartido</span><span class="what">dos caminos activos · tramas grandes</span></li>
         <li><span class="led led--on" role="img" aria-label="En servicio"></span><span class="name">Red segmentada</span><span class="what">routing en el switch · zona expuesta aislada</span></li>
-        <li><span class="led led--on" role="img" aria-label="En servicio"></span><span class="name">Servicios publicados</span><span class="what">vídeo · sincronización de notas</span></li>
+        <li><span class="led led--on" role="img" aria-label="En servicio"></span><span class="name">Servicios publicados</span><span class="what">vídeo · notas · archivos · noticias · libros</span></li>
         <li><span class="led led--on" role="img" aria-label="En servicio"></span><span class="name">Monitorización y avisos</span><span class="what">métricas · alertas al móvil</span></li>
         <li><span class="led led--plan" role="img" aria-label="Planificado"></span><span class="name">Protección eléctrica</span><span class="what">que cubra también la red</span></li>
-        <li><span class="led led--plan" role="img" aria-label="Planificado"></span><span class="name">Vigía externo</span><span class="what">comprobar lo publicado desde internet · pendiente de volver a montar</span></li>
-        <li><span class="led led--busy" role="img" aria-label="En curso"></span><span class="name">Copias de seguridad</span><span class="what">copia desconectada y restauración probada · copias diarias dentro del almacenamiento · falta lo incremental</span></li>
-        <li><span class="led led--plan" role="img" aria-label="Planificado"></span><span class="name">Red a 10 GbE</span><span class="what">tarjeta en el almacenamiento y módulos en el switch · faltan cables compatibles</span></li>
+        <li><span class="led led--plan" role="img" aria-label="Planificado"></span><span class="name">Vigía externo</span><span class="what">comprobar lo publicado desde internet · irá en una Raspberry Pi o un stick PC</span></li>
+        <li><span class="led led--busy" role="img" aria-label="En curso"></span><span class="name">Copias de seguridad</span><span class="what">instantáneas y réplicas diarias · VMs con Veeam · copia desconectada incremental · lo vital fuera de casa · falta probar restaurar una VM</span></li>
+        <li><span class="led led--busy" role="img" aria-label="En curso"></span><span class="name">Red a 10 GbE</span><span class="what">camino A del iSCSI en servicio · router en curso · camino B y ficheros, a falta de cables</span></li>
         <li><span class="led led--plan" role="img" aria-label="Planificado"></span><span class="name">vSAN · NSX</span><span class="what">por evaluar</span></li>
       </ul>
     </div>
@@ -88,8 +88,7 @@
         El tráfico entra por el router del operador, pasa al router de borde (NAT, publicación de
         servicios y cortafuegos de la zona expuesta) y llega al switch de núcleo, que enruta entre VLANs.
         De ahí cuelgan los hosts ESXi y el nodo de almacenamiento. El proxy público no es un equipo
-        aparte: es una VM del clúster, aislada en su propio segmento. Y fuera del laboratorio, en la red
-        de casa, un equipo pequeño comprueba lo publicado tal como lo vería cualquiera desde internet.
+        aparte: es una VM del clúster, aislada en su propio segmento.
       </p>
       <figure class="panel">
         <div class="scroll-x">
@@ -97,7 +96,7 @@
 flowchart TB
     INET((Internet))
     ISP["Router del operador<br/>red de casa"]
-    EDGE["Router de borde · MikroTik<br/>NAT, publicación y cortafuegos de la DMZ"]
+    EDGE["Router de borde · MikroTik CCR2004<br/>NAT, publicación y cortafuegos de la DMZ"]
     CORE["Switch de núcleo · capa 3<br/>enruta entre VLANs"]
     subgraph CL["Clúster vSphere"]
         H1["Host ESXi"]
@@ -108,7 +107,7 @@ flowchart TB
     NAS["TrueNAS<br/>almacenamiento compartido"]
     INET --- ISP --- EDGE --- CORE
     CORE ---|"3 trunks + 2 iSCSI por host"| CL
-    CORE ---|"gestión · 2 iSCSI · multimedia"| NAS
+    CORE ---|"gestión · 2 iSCSI (A a 10 GbE) · multimedia"| NAS
           </pre>
         </div>
         <figcaption>Topología física. Los detalles de cada tramo están en Red, Publicación y Máquinas.</figcaption>
@@ -135,10 +134,10 @@ flowchart TB
         <div class="card">
           <span class="tape tape--small">Almacenamiento</span>
           <h3>Un nodo dedicado</h3>
-          <div class="spec"><span class="k">Procesador</span><span class="dots"></span><span class="v">Xeon, 8 núcleos · 16 GB ECC</span></div>
+          <div class="spec"><span class="k">Procesador</span><span class="dots"></span><span class="v">Xeon, 8 núcleos · 32 GB ECC</span></div>
           <div class="spec"><span class="k">Disco rápido</span><span class="dots"></span><span class="v">4 × 1 TB NVMe, dos espejos</span></div>
           <div class="spec"><span class="k">Capacidad</span><span class="dots"></span><span class="v">1 × 16 TB</span></div>
-          <div class="spec"><span class="k">Red</span><span class="dots"></span><span class="v">5 × 1 GbE + 2 × 10 GbE (sin conectar)</span></div>
+          <div class="spec"><span class="k">Red</span><span class="dots"></span><span class="v">5 × 1 GbE + 2 × 10 GbE (uno en uso)</span></div>
           <p>Sirve los discos de todas las máquinas por bloques y la biblioteca por ficheros, cada cosa por
             su protocolo y por su red.</p>
         </div>
@@ -146,19 +145,20 @@ flowchart TB
           <span class="tape tape--small">Red</span>
           <h3>Núcleo y borde</h3>
           <div class="spec"><span class="k">Switch</span><span class="dots"></span><span class="v">48 × 1 GbE + 4 × 10 GbE, capa 3</span></div>
-          <div class="spec"><span class="k">Router de borde</span><span class="dots"></span><span class="v">enlace dedicado</span></div>
+          <div class="spec"><span class="k">Router de borde</span><span class="dots"></span><span class="v">CCR2004 · 16 × 1 GbE + 2 × 10 GbE</span></div>
           <div class="spec"><span class="k">Segmentos</span><span class="dots"></span><span class="v">gestión · datos · expuesto</span></div>
           <p>El switch enruta entre segmentos; el router de borde separa la casa del laboratorio, publica
             hacia internet y filtra la zona expuesta.</p>
         </div>
         <div class="card">
           <span class="tape tape--small">Vigilancia externa</span>
-          <h3>Pendiente de volver a montar</h3>
-          <div class="spec"><span class="k">Dónde</span><span class="dots"></span><span class="v">mini PC en la red de casa</span></div>
+          <h3>Pendiente de montar</h3>
+          <div class="spec"><span class="k">Dónde</span><span class="dots"></span><span class="v">Raspberry Pi o stick PC en la red de casa</span></div>
           <div class="spec"><span class="k">Estado</span><span class="dots"></span><span class="v">sin montar</span></div>
           <div class="spec"><span class="k">Camino al laboratorio</span><span class="dots"></span><span class="v">ninguno</span></div>
           <p>Pide lo publicado por su nombre, como un usuario más, comprueba los certificados y avisa por un
-            servicio externo. La tarea en GitHub Actions se retiró: GitHub no la ejecutaba con regularidad.</p>
+            servicio externo. La tarea en GitHub Actions se retiró: GitHub no la ejecutaba con regularidad. Hoy
+            no hay vigía externo.</p>
         </div>
       </div>
       <div class="note">

@@ -105,14 +105,22 @@
           puertos. Lo que llegue sin etiquetar no cae en ningún segmento con servicio.
         </p>
         <p>
+          El router de borde es un MikroTik CCR2004. Hoy el enlace de 1 GbE entre casa y el laboratorio
+          es el tope; el router no tiene aceleración de capa 3 por hardware y la configuración no lo
+          limita. La entrada del router y el tránsito al switch de núcleo pasan a 10 GbE con cables DAC
+          (en curso). Sus reglas descartan las conexiones inválidas, tanto las dirigidas al router como
+          las que lo atraviesan.
+        </p>
+        <p>
           La administración se hace desde dos equipos concretos de la red doméstica, cada uno con sus
           direcciones reservadas en el DHCP (una por cable y otra por wifi). Junto con la red de gestión, son
           las únicas desde las que el switch acepta administración: desde cualquier otro segmento, ni
           contesta. La vigilancia tiene su propio permiso, de solo lectura y desde una sola máquina.
         </p>
         <p>
-          El vigía externo no está ni en casa ni en el laboratorio: es una tarea programada en GitHub
-          Actions. Ve lo publicado exactamente como cualquiera desde internet y no tiene ningún camino hacia dentro.
+          Hoy no hay vigía externo. La tarea en GitHub Actions se retiró porque no se ejecutaba con
+          regularidad; el próximo irá en una Raspberry Pi o un stick PC en la red de casa, sin ningún camino
+          hacia el laboratorio.
         </p>
       </div>
     </section>
@@ -129,7 +137,13 @@
         <p>
           Los dos caminos trabajan a la vez: cada disco reparte su tráfico entre ambos (Round Robin), y si
           uno cae, el otro sigue solo. Antes, cada disco usaba un único camino y el otro esperaba
-          de reserva.
+          de reserva. Round Robin es además la política por defecto en los cuatro hosts, así que un disco
+          nuevo ya nace con los dos caminos activos.
+        </p>
+        <p>
+          El camino A va a 10 GbE desde el almacenamiento, con un cable DAC que el switch acepta. El
+          camino B sigue a 1 GbE: pasará a 10 GbE, y a su propia VLAN, cuando lleguen más cables. La
+          interfaz de 1 GbE del camino A se queda conectada y sin dirección, como vuelta atrás.
         </p>
       </div>
       <div class="panel scroll-x">
@@ -175,8 +189,12 @@
             <tr><td class="mono">5</td><td>Permitir</td><td>Servidor de vigilancia → proxy, solo métricas</td><td class="muted">Vigilar la máquina expuesta sin abrirle camino hacia dentro</td></tr>
             <tr><td class="mono">6</td><td>Permitir</td><td>Proxy → sincronización de notas, solo a su puerto</td><td class="muted">Un servicio publicado, una regla. Nunca una genérica</td></tr>
             <tr><td class="mono">7</td><td>Permitir</td><td>Proxy → servidor multimedia, solo a su puerto</td><td class="muted">Ídem</td></tr>
-            <tr><td class="mono">8</td><td>Bloquear</td><td>Cualquier otra cosa hacia la DMZ</td><td class="muted">Nadie más entra</td></tr>
-            <tr><td class="mono">9</td><td>Bloquear</td><td>Cualquier otra cosa desde la DMZ</td><td class="muted">Ni el resto del laboratorio ni la red de casa</td></tr>
+            <tr><td class="mono">8</td><td>Permitir</td><td>Proxy → archivos, solo a su puerto</td><td class="muted">Ídem</td></tr>
+            <tr><td class="mono">9</td><td>Permitir</td><td>Servidor de archivos → proxy, solo HTTPS</td><td class="muted">Nextcloud comprueba su propia dirección pública; sin esta regla, sus comprobaciones fallan</td></tr>
+            <tr><td class="mono">10</td><td>Permitir</td><td>Proxy → lector de noticias, solo a su puerto</td><td class="muted">Un servicio publicado, una regla</td></tr>
+            <tr><td class="mono">11</td><td>Permitir</td><td>Proxy → libros, solo a su puerto</td><td class="muted">Misma VM que las noticias, pero otro puerto: otra regla</td></tr>
+            <tr><td class="mono">12</td><td>Bloquear</td><td>Cualquier otra cosa hacia la DMZ</td><td class="muted">Nadie más entra</td></tr>
+            <tr><td class="mono">13</td><td>Bloquear</td><td>Cualquier otra cosa desde la DMZ</td><td class="muted">Ni el resto del laboratorio ni la red de casa</td></tr>
           </tbody>
         </table>
       </div>
@@ -214,6 +232,7 @@
           <tbody>
             <tr><td>Servidor multimedia (su puerto)</td><td>Llegar</td><td><span class="state"><span class="led led--on" aria-hidden="true"></span>Comprobado</span></td></tr>
             <tr><td>Sincronización de notas (su puerto)</td><td>Llegar</td><td><span class="state"><span class="led led--on" aria-hidden="true"></span>Comprobado</span></td></tr>
+            <tr><td>Archivos, noticias y libros (su puerto)</td><td>Llegar</td><td><span class="state"><span class="led led--on" aria-hidden="true"></span>Comprobado</span></td></tr>
             <tr><td>Internet</td><td>Llegar</td><td><span class="state"><span class="led led--on" aria-hidden="true"></span>Comprobado</span></td></tr>
             <tr><td>Almacenamiento en el segmento de servidores</td><td>Bloqueado</td><td><span class="state"><span class="led led--on" aria-hidden="true"></span>Comprobado</span></td></tr>
             <tr><td>Red de gestión</td><td>Bloqueado</td><td><span class="state"><span class="led led--on" aria-hidden="true"></span>Comprobado</span></td></tr>

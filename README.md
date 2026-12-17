@@ -2,8 +2,9 @@
 
 Documentación pública de un laboratorio de virtualización doméstico: clúster VMware ESXi de cuatro
 nodos con hardware reacondicionado, almacenamiento compartido en TrueNAS, red segmentada en un switch
-de capa 3, dos servicios publicados en internet a través de un reverse proxy propio en DMZ, y un vigía
-externo (pendiente de volver a montar) que comprueba lo publicado desde fuera.
+de capa 3, cinco servicios publicados en internet a través de un reverse proxy propio en DMZ (vídeo,
+sincronización de notas, archivos, noticias y libros) y copias en tres niveles: en el propio almacenamiento,
+en un disco desconectado y fuera de casa.
 
 **Web:** https://thebillbull.github.io/homelab-esxi/
 
