@@ -58,7 +58,7 @@
         <li><span class="led led--plan" role="img" aria-label="Planificado"></span><span class="name">Protección eléctrica</span><span class="what">que cubra también la red</span></li>
         <li><span class="led led--plan" role="img" aria-label="Planificado"></span><span class="name">Vigía externo</span><span class="what">comprobar lo publicado desde internet · irá en una Raspberry Pi o un stick PC</span></li>
         <li><span class="led led--busy" role="img" aria-label="En curso"></span><span class="name">Copias de seguridad</span><span class="what">instantáneas y réplicas diarias · VMs con Veeam · copia desconectada incremental · lo vital fuera de casa · falta probar restaurar una VM</span></li>
-        <li><span class="led led--busy" role="img" aria-label="En curso"></span><span class="name">Red a 10 GbE</span><span class="what">camino A del iSCSI en servicio · router en curso · camino B y ficheros, a falta de cables</span></li>
+        <li><span class="led led--on" role="img" aria-label="En servicio"></span><span class="name">Red a 10 GbE</span><span class="what">entrada del router · tránsito al núcleo · los dos caminos del iSCSI · ficheros</span></li>
         <li><span class="led led--plan" role="img" aria-label="Planificado"></span><span class="name">vSAN · NSX</span><span class="what">por evaluar</span></li>
       </ul>
     </div>
@@ -105,9 +105,11 @@ flowchart TB
         H4["Host ESXi"]
     end
     NAS["TrueNAS<br/>almacenamiento compartido"]
-    INET --- ISP --- EDGE --- CORE
+    INET --- ISP
+    ISP ---|"10 GbE"| EDGE
+    EDGE ---|"10 GbE"| CORE
     CORE ---|"3 trunks + 2 iSCSI por host"| CL
-    CORE ---|"gestión · 2 iSCSI (A a 10 GbE) · multimedia"| NAS
+    CORE ---|"gestión · 2 iSCSI y ficheros a 10 GbE"| NAS
           </pre>
         </div>
         <figcaption>Topología física. Los detalles de cada tramo están en Red, Publicación y Máquinas.</figcaption>
@@ -137,7 +139,7 @@ flowchart TB
           <div class="spec"><span class="k">Procesador</span><span class="dots"></span><span class="v">Xeon, 8 núcleos · 32 GB ECC</span></div>
           <div class="spec"><span class="k">Disco rápido</span><span class="dots"></span><span class="v">4 × 1 TB NVMe, dos espejos</span></div>
           <div class="spec"><span class="k">Capacidad</span><span class="dots"></span><span class="v">1 × 16 TB</span></div>
-          <div class="spec"><span class="k">Red</span><span class="dots"></span><span class="v">5 × 1 GbE + 2 × 10 GbE (uno en uso)</span></div>
+          <div class="spec"><span class="k">Red</span><span class="dots"></span><span class="v">1 × 1 GbE + 4 × 10 GbE (tres en uso)</span></div>
           <p>Sirve los discos de todas las máquinas por bloques y la biblioteca por ficheros, cada cosa por
             su protocolo y por su red.</p>
         </div>

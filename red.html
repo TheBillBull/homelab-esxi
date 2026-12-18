@@ -70,7 +70,7 @@
           <tbody>
             <tr><td class="mono">101</td><td>Gestión</td><td>vCenter, interfaces de gestión de los ESXi, TrueNAS, equipos de red</td><td class="muted">Enrutada</td><td><span class="state"><span class="led led--on" aria-hidden="true"></span>En uso</span></td></tr>
             <tr><td class="mono">102</td><td>Migración en caliente</td><td>Memoria de las VMs durante vMotion, con tramas grandes</td><td class="muted">Solo L2</td><td><span class="state"><span class="led led--on" aria-hidden="true"></span>En uso</span></td></tr>
-            <tr><td class="mono">103</td><td>Almacenamiento</td><td>iSCSI entre TrueNAS y los hosts, dos caminos independientes</td><td class="muted">Solo L2</td><td><span class="state"><span class="led led--on" aria-hidden="true"></span>En uso</span></td></tr>
+            <tr><td class="mono">103</td><td>Almacenamiento</td><td>iSCSI entre TrueNAS y los hosts: dos caminos independientes, cada uno en su propia VLAN (en la tabla, una sola fila)</td><td class="muted">Solo L2</td><td><span class="state"><span class="led led--on" aria-hidden="true"></span>En uso</span></td></tr>
             <tr><td class="mono">104</td><td>Réplica y protección</td><td>vSphere Replication / tolerancia a fallos</td><td class="muted">Solo L2</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Reservada</span></td></tr>
             <tr><td class="mono">105</td><td>Control de plataforma</td><td>Componentes de control de nivel superior</td><td class="muted">Enrutada</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Reservada</span></td></tr>
             <tr><td class="mono">201</td><td>Servidores</td><td>VMs que dan servicio, incluido el servidor multimedia</td><td class="muted">Enrutada</td><td><span class="state"><span class="led led--on" aria-hidden="true"></span>En uso</span></td></tr>
@@ -105,11 +105,18 @@
           puertos. Lo que llegue sin etiquetar no cae en ningún segmento con servicio.
         </p>
         <p>
-          El router de borde es un MikroTik CCR2004. Hoy el enlace de 1 GbE entre casa y el laboratorio
-          es el tope; el router no tiene aceleración de capa 3 por hardware y la configuración no lo
-          limita. La entrada del router y el tránsito al switch de núcleo pasan a 10 GbE con cables DAC
-          (en curso). Sus reglas descartan las conexiones inválidas, tanto las dirigidas al router como
-          las que lo atraviesan.
+          El router de borde es un MikroTik CCR2004. Su entrada desde la red de casa y el tránsito al
+          switch de núcleo van a 10 GbE con cables DAC, a través de un switch de 10 GbE sin gestión en casa.
+          Las reglas del cortafuegos se refieren a una lista de interfaces «de internet», no al nombre del
+          puerto: cambiar de puerto es cambiar un miembro de la lista, no reescribir reglas. Sus reglas
+          descartan las conexiones inválidas, tanto las dirigidas al router como las que lo atraviesan.
+        </p>
+        <p>
+          Desde el PC de administración, enchufado al mismo switch de 10 GbE que el router, los nombres
+          públicos no funcionaban: el router del operador no devuelve hacia dentro lo que sale y vuelve
+          a entrar por la misma puerta (<em>NAT loopback</em>). Lo resuelve el DNS interno: para esos nombres
+          contesta con la dirección del proxy, y el resto de internet se resuelve como siempre (DNS
+          dividido).
         </p>
         <p>
           La administración se hace desde dos equipos concretos de la red doméstica, cada uno con sus
@@ -141,9 +148,11 @@
           nuevo ya nace con los dos caminos activos.
         </p>
         <p>
-          El camino A va a 10 GbE desde el almacenamiento, con un cable DAC que el switch acepta. El
-          camino B sigue a 1 GbE: pasará a 10 GbE, y a su propia VLAN, cuando lleguen más cables. La
-          interfaz de 1 GbE del camino A se queda conectada y sin dirección, como vuelta atrás.
+          Los dos caminos van a 10 GbE desde el almacenamiento, uno por cada puerto de su tarjeta y
+          con cables DAC que el switch acepta. Además, cada camino va en <strong>su propia VLAN</strong>: un
+          bucle o un error de capa 2 en una solo se lleva un camino, y las interfaces del almacenamiento
+          dejan de ver el tráfico de difusión de la otra subred. El cambio del segundo camino se hizo con las
+          VMs funcionando: mientras se movía, los discos siguieron por el otro.
         </p>
       </div>
       <div class="panel scroll-x">
@@ -243,13 +252,15 @@
     </section>
 
     <section id="multimedia">
-      <span class="tape tape--small">Tráfico multimedia</span>
-      <h2>Un cable propio para el vídeo</h2>
+      <span class="tape tape--small">Tráfico de ficheros</span>
+      <h2>Un cable propio para los ficheros y el vídeo</h2>
       <div class="prose">
         <p>
-          El tráfico multimedia no tiene VLAN propia: va por el segmento de servidores. Lo que sí tiene
-          es un <strong>puerto físico dedicado en TrueNAS</strong>, que no comparte con gestión,
-          almacenamiento de VMs ni ningún otro servicio. Con varias personas viendo vídeo a la vez, la
+          Los ficheros compartidos y la biblioteca (SMB y NFS) no tienen VLAN propia: van por el segmento
+          de servidores. Lo que sí tienen es un <strong>puerto físico dedicado en TrueNAS, de 10 GbE</strong>,
+          que no comparte con gestión, almacenamiento de VMs ni ningún otro servicio. Una copia grande
+          desde el PC pasó de unos 113 MB/s a más de 200 MB/s: el tope ya es el disco de la biblioteca, no
+          la red. Con varias personas viendo vídeo a la vez, la
           biblioteca no le quita ancho de banda al resto de cargas. El servidor multimedia y ese puerto
           están en la misma subred, así que la lectura de la biblioteca ni siquiera pasa por el router
           del switch.

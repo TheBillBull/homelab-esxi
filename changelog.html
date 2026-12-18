@@ -53,6 +53,7 @@
     <a href="#f7">7 · Un núcleo con margen</a>
     <a href="#f8">8 · El almacenamiento, a una workstation</a>
     <a href="#f9">9 · Copias, router y servicios</a>
+    <a href="#f10">10 · Red a 10 GbE</a>
     <a href="#siguiente">Lo que viene</a>
   </nav>
 
@@ -267,6 +268,28 @@
       </div>
     </section>
 
+    <section id="f10">
+      <span class="tape tape--small">Fase 10</span>
+      <h2>Red a 10 GbE de punta a punta</h2>
+      <p class="intro">
+        Del PC de administración al almacenamiento, todo lo que mueve datos pasa a 10 GbE: la entrada del
+        router, el tránsito al núcleo, los dos caminos del iSCSI y los ficheros.
+      </p>
+      <ol class="path">
+        <li><strong>Router a 10 GbE</strong><span>Entrada desde casa y tránsito al switch de núcleo por cables DAC, a través de un switch de 10 GbE sin gestión. Las reglas del cortafuegos pasan a usar una lista de interfaces de internet, no el nombre del puerto. Cada cambio, en modo seguro: si la sesión se corta, el router deshace solo.</span></li>
+        <li><strong>Nombres públicos desde dentro</strong><span>El router del operador no hace <em>NAT loopback</em> para lo que cuelga de su puerto de 10 GbE, así que desde el PC los servicios publicados no abrían. El DNS interno contesta para esos nombres con la dirección del proxy (DNS dividido); el resto de internet, igual que antes.</span></li>
+        <li><strong>Segundo camino del iSCSI a 10 GbE y a su VLAN</strong><span>Con las VMs funcionando: primero el camino a su VLAN propia en el switch, luego su dirección a la tarjeta de 10 GbE. Los discos siguieron por el otro camino mientras tanto; después, sesiones completas y tramas grandes sin fragmentar en los cuatro hosts.</span></li>
+        <li><strong>Ficheros a 10 GbE</strong><span>Una segunda tarjeta SFP+ sustituye a la de 4 × 1 GbE en el almacenamiento. Una copia grande desde el PC pasa de unos 113 MB/s a más de 200 MB/s: el límite ya es el disco, no la red.</span></li>
+        <li><strong>Una parada preparada por escrito</strong><span>Todo lo que se podía hacer en remoto, antes; el trabajo físico, en un solo viaje al rack con la lista cerrada. Antes de sacar la tarjeta vieja se borró su configuración en TrueNAS: si no, su dirección habría quedado guardada en una interfaz que ya no existe. Los nodos se encendieron por Wake-on-LAN desde el almacenamiento.</span></li>
+        <li><strong>La monitorización, también a 10 GbE</strong><span>Los paneles y avisos del switch solo miraban los puertos con número, y los de 10 GbE se llaman por módulo: no salían en ningún sitio. Ahora entran en los avisos (caído, errores, negociado por debajo de su velocidad) y tienen su propia fila en el panel, con la velocidad de cada punta y el tráfico de cada cable. Las reglas nuevas se probaron con datos simulados antes de cargarlas.</span></li>
+      </ol>
+      <div class="note">
+        <span class="tape tape--small">Qué aportó</span>
+        <p>La red dejó de ser el cuello de botella: los hosts tiran del almacenamiento a la vez sin saturarlo, y
+          las copias grandes van a la velocidad del disco. Cada camino del iSCSI, además, aislado del otro también en capa 2.</p>
+      </div>
+    </section>
+
     <section id="siguiente">
       <span class="tape tape--small">Lo que viene</span>
       <h2>Siguiente fase</h2>
@@ -278,8 +301,6 @@
             <tr><td>Restaurar una VM desde Veeam</td><td>Las copias de las VMs se hacen cada día y cada semana; falta probar una restauración completa</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Planificado</span></td></tr>
             <tr><td>Vigía externo</td><td>Sin él, una caída vista desde internet no avisa. Irá en una Raspberry Pi o un stick PC en la red de casa</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Planificado</span></td></tr>
             <tr><td>Segundo controlador de dominio</td><td>Hoy el directorio y el DNS interno son un punto único de fallo</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Planificado</span></td></tr>
-            <tr><td>Router a 10 GbE</td><td>Hoy el tope entre casa y el laboratorio es el enlace de 1 GbE del router. Con cables DAC, la entrada del router y el tránsito al switch de núcleo pasan a 10 GbE</td><td><span class="state"><span class="led led--busy" aria-hidden="true"></span>En curso</span></td></tr>
-            <tr><td>Camino B del iSCSI y ficheros a 10 GbE</td><td>El camino B, a 10 GbE y a su propia VLAN; ficheros y multimedia, por un puerto de 10 GbE del almacenamiento. Pendiente de dos cables más</td><td><span class="state"><span class="led led--plan" aria-hidden="true"></span>Planificado</span></td></tr>
           </tbody>
         </table>
       </div>

@@ -56,8 +56,8 @@
       <span class="tape tape--small">Construcción física</span>
       <h2>Qué va en cada hueco</h2>
       <p class="intro">
-        Una HP Z6 G4 con un Xeon Gold de 8 núcleos y 32 GB de memoria ECC. Los discos, la tarjeta de red
-        de 4 puertos y los dos NVMe del espejo original vinieron del nodo anterior; la workstation añade
+        Una HP Z6 G4 con un Xeon Gold de 8 núcleos y 32 GB de memoria ECC. Los discos y los dos NVMe del
+        espejo original vinieron del nodo anterior; la workstation añade
         ranuras PCIe de sobra, seis puertos SATA y memoria con corrección de errores.
       </p>
       <div class="panel scroll-x">
@@ -66,8 +66,9 @@
           <tbody>
             <tr><td>Dos M.2 de la placa</td><td>Dos NVMe de 1 TB: un disco de cada espejo del pool rápido</td></tr>
             <tr><td>PCIe · adaptador de cuatro M.2</td><td>Los otros dos NVMe de 1 TB del pool rápido y un espejo de dos NVMe de 512 GB, solo para el disco del servidor multimedia. La ranura x16 se divide en cuatro x4 (bifurcación) desde la BIOS; sin eso solo se ve un disco</td></tr>
-            <tr><td>PCIe · red</td><td>Tarjeta de 4 puertos de 1 GbE: camino B del iSCSI, la red multimedia y la vuelta atrás del camino A. La integrada, para gestión</td></tr>
-            <tr><td>PCIe · 10 GbE</td><td>Tarjeta de 2 puertos SFP+: camino A del iSCSI a 10 GbE por cable DAC. El segundo puerto, para el camino B cuando lleguen más cables</td></tr>
+            <tr><td>PCIe · 10 GbE para el iSCSI</td><td>Tarjeta de 2 puertos SFP+: un puerto por camino del iSCSI, cada uno con su cable DAC hasta el switch</td></tr>
+            <tr><td>PCIe · 10 GbE para ficheros</td><td>Otra tarjeta igual: un puerto para los ficheros compartidos y la biblioteca (SMB y NFS); el segundo, libre. Sustituyó a la tarjeta de 4 puertos de 1 GbE que venía del nodo anterior</td></tr>
+            <tr><td>Red integrada</td><td>Gestión, a 1 GbE</td></tr>
             <tr><td>PCIe · gráfica</td><td>Solo para tener pantalla en la BIOS</td></tr>
             <tr><td>SATA</td><td>SSD del sistema operativo (solo sistema, nunca datos) · disco de 16 TB de la biblioteca · dos SSD de ficheros en espejo · SSD de copias</td></tr>
             <tr><td>USB, fuera del chasis</td><td>Disco de 16 TB de la copia desconectada, cifrado. Se conecta para copiar y se guarda lejos del rack</td></tr>
